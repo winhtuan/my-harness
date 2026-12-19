@@ -1,0 +1,23 @@
+{
+  "github_repo": "Halovi-Vietnam/RailwayPatrol",
+  "local_repo": "H:/Railway/RailwayPatrol",
+  "pr_author": "winhtuan",
+  "reviewer_login": "lehuuthien2",
+  "user_emails": ["winhtuan@gmail.com"],
+  "reviewer_emails": [
+    "huuthien268142@gmail.com",
+    "43700083+lehuuthien2@users.noreply.github.com"
+  ],
+  "projects": {
+    "RailwayPatrol": {
+      "roots": ["H:/Railway/RailwayPatrol"],
+      "l2": "projects/RailwayPatrol/pre-review-checklist.md"
+    },
+    "patrol_speaker": {
+      "roots": ["H:/Railway/patrol_speaker"]
+    },
+    "RUN": {
+      "roots": ["H:/Railway/RUN"]
+    }
+  }
+}
