@@ -86,13 +86,26 @@ def pattern_stats(con):
         """
         SELECT pattern, COUNT(*) occurrences, SUM(later) corrections,
                COUNT(DISTINCT session_id) sessions,
+               COUNT(DISTINCT seen) days,
+               COUNT(DISTINCT project) repos,
+               COUNT(DISTINCT agent) sources,
+               COUNT(*) independent_evidence,
                MIN(first_seen) first_seen, MAX(last_seen) last_seen
         FROM (
-          SELECT pattern, text_hash, MAX(is_correction) later,
-                 MIN(session_id) session_id,
-                 MIN(NULLIF(seen, '')) first_seen, MAX(NULLIF(seen, '')) last_seen
+          SELECT hits.pattern, hits.text_hash, MAX(hits.is_correction) later,
+                 MIN(hits.session_id) session_id,
+                 MIN(hits.project) project,
+                 MIN(hits.agent) agent,
+                 MIN(NULLIF(hits.seen, '')) seen,
+                 MIN(NULLIF(hits.seen, '')) first_seen, MAX(NULLIF(hits.seen, '')) last_seen
           FROM hits
-          GROUP BY pattern, text_hash
+          JOIN messages
+            ON messages.source_path=hits.source_path
+           AND messages.session_id=hits.session_id
+           AND messages.text_hash=hits.text_hash
+          WHERE messages.independent=1
+            AND IFNULL(messages.evidence_scope,'') IN ('', 'global', 'project')
+          GROUP BY hits.pattern, hits.session_id, hits.text_hash
         )
         GROUP BY pattern
         ORDER BY corrections DESC, occurrences DESC
@@ -107,9 +120,11 @@ def decide_status(stat, pattern, rejected: set[str], forced: set[str]) -> str:
         return "promoted"
     # Cụm từ trong log chưa đủ để thành quy tắc: nó nằm cả trong đề bài lẫn lời sửa.
     # Chỉ promote khi có tên trong overrides.json.
+    if (stat["sessions"] or 0) < 2:
+        return "insufficient"
     if pattern.ambiguous:
-        return "candidate"
-    return "candidate"
+        return "pending_review"
+    return "pending_review"
 
 
 def confidence_of(stat, pattern, status: str) -> str:
@@ -217,8 +232,13 @@ def _lesson(store, pattern, stat, status: str) -> dict:
         "status": status,
         "confidence": confidence_of(stat, pattern, status),
         "occurrences": stat["occurrences"],
+        "raw_match_count": stat["occurrences"],
+        "independent_evidence_count": stat["independent_evidence"] if "independent_evidence" in stat.keys() else stat["occurrences"],
         "corrections": stat["corrections"],
         "sessions": stat["sessions"],
+        "days": stat["days"] if "days" in stat.keys() else 0,
+        "repos": stat["repos"] if "repos" in stat.keys() else 0,
+        "sources": stat["sources"] if "sources" in stat.keys() else 0,
         "first_seen": stat["first_seen"] or "",
         "last_seen": stat["last_seen"] or "",
         "version": _version(store, pattern.id, rule),
@@ -320,54 +340,9 @@ def _dump(path: Path, rows: list[dict]):
 
 
 def _coverage_md(store, facts: dict) -> str:
-    discover = json.loads(store.meta_get("discover") or "{}")
-    local = json.loads(store.meta_get("learn_local") or "{}")
-    github = json.loads(store.meta_get("learn_github") or "{}")
-    lines = [
-        "# Độ phủ dữ liệu",
-        "",
-        "Số liệu lấy từ lần chạy gần nhất. File cache, venv, extension và profile trình duyệt không được tính.",
-        "",
-        "| Agent | Có thư mục | Hội thoại | SQLite | Skill | Dung lượng hội thoại | Phiên | Tin người dùng | Từ | Đến |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-    ]
-    agent_map = {row["agent"]: row for row in facts["agents"]}
-    for agent, info in discover.items():
-        if not info.get("present"):
-            lines.append(f"| {agent} | không | 0 | 0 | 0 | 0 | 0 | 0 |  |  |")
-            continue
-        kinds = info.get("kinds", {})
-        conv = kinds.get("conversation", 0)
-        size = info.get("bytes", {}).get("conversation", 0)
-        seen = agent_map.get(agent)
-        sessions = seen["sessions"] if seen else 0
-        texts = seen["texts"] if seen else 0
-        first = seen["first_seen"] if seen else ""
-        last = seen["last_seen"] if seen else ""
-        lines.append(
-            f"| {agent} | có | {conv} | {kinds.get('sqlite', 0)} | {kinds.get('skill', 0)} | {size} byte | {sessions} | {texts} | {first or ''} | {last or ''} |"
-        )
-    lines += [
-        "",
-        f"- Bản ghi tin (session + nội dung): {facts['unique']}. Câu khác nhau: {facts.get('texts', facts['unique'])}.",
-        f"- Lượt đứng sau tin đầu tiên trong phiên: {facts['corrections']}. Đây không phải số lần chê agent.",
-        f"- Khoảng ngày theo timestamp tin nhắn: {facts['first'] or 'không có'} → {facts['last'] or 'không có'}.",
-        f"- Độ dài tin (p50/p90 ký tự): {facts['p50']} / {facts['p90']}.",
-        f"- File hội thoại đọc ở lần local gần nhất: {local.get('parsed', 0)}, bỏ qua vì không đổi: {local.get('skipped', 0)}, lỗi đọc: {local.get('errors', 0)}.",
-        f"- PR đã lấy: {github.get('prs', 'chưa chạy')}. Nhận xét reviewer đã lưu: {github.get('reviewer_comments', 'chưa chạy')}.",
-        "",
-        "## Không đọc được hoặc cố ý bỏ",
-        "",
-        "- File tên chứa credential, token, cookie, oauth, pem, key: không mở.",
-        "- SQLite hội thoại Antigravity (`conversations/*.db`) là blob nhị phân. Không thêm thư viện giải mã.",
-        "- `transcript_full` và thư mục `chunks` bị bỏ vì trùng `transcript.jsonl`.",
-        "- Cache, venv, extension, trình duyệt, model weights không thuộc phạm vi.",
-        "- Skill và AGENTS.md có sẵn được đếm, không biến thành sở thích của người dùng.",
-        "- Bản sao transcript giữa Cursor và Grok được gộp bằng session id và hash nội dung khi tính tổng duy nhất. Cột từng agent vẫn đếm riêng.",
-        "- Cùng một câu trong một phiên chỉ tính một lần.",
-        "",
-    ]
-    return "\n".join(lines)
+    from personal_harness.health import coverage_markdown
+
+    return coverage_markdown(store, facts)
 
 
 def _behavior_md(facts: dict, lessons: list[dict]) -> str:
@@ -686,8 +661,12 @@ def collect(store) -> dict:
     by_id = {item["id"]: item for item in lessons}
     for left, right in CONFLICT_PAIRS:
         if left in by_id and right in by_id:
-            if by_id[left]["occurrences"] >= 2 and by_id[right]["occurrences"] >= 2:
+            if by_id[left]["sessions"] >= 2 and by_id[right]["sessions"] >= 2:
                 conflicts.append((left, right))
+                if by_id[left]["status"] not in {"promoted", "rejected"}:
+                    by_id[left]["status"] = "conflicting"
+                if by_id[right]["status"] not in {"promoted", "rejected"}:
+                    by_id[right]["status"] = "conflicting"
     return {
         "lessons": lessons,
         "review_rules": review_rules,
@@ -788,7 +767,11 @@ def _memory_rows(data: dict) -> dict[str, list[dict]]:
         "lessons.jsonl": lessons,
         "preferences.jsonl": explicit + [item for item in data["lessons"] if item["status"] == "promoted"],
         "decisions.jsonl": data["decisions"],
-        "candidates.jsonl": [item for item in lessons if item["status"] == "candidate"],
+        "candidates.jsonl": [
+            item
+            for item in lessons
+            if item["status"] in {"candidate", "pending_review", "insufficient", "conflicting"}
+        ],
     }
 
 
@@ -814,6 +797,7 @@ def sync(store, dry_run: bool = False) -> list[str]:
     for name, rows in _memory_rows(data).items():
         _dump(home / "memory" / name, rows)
     checkpoint(store, "sync", {"files": len(docs)})
+    store.meta_set("last_sync_at", _now())
     return list(docs)
 
 
@@ -847,17 +831,22 @@ def checkpoint(store, phase: str, payload: dict):
     store.meta_set("checkpoint_phase", phase)
 
 
-def print_report(store):
+def print_report(store, quiet: bool = False):
     facts = _message_facts(store.con)
     lessons = collect(store)["lessons"]
     promoted = [item["id"] for item in lessons if item["status"] == "promoted"]
-    print(f"tin={facts['unique']} luot_sau={facts['corrections']} p50={facts['p50']} promote={','.join(promoted) or 'khong'}")
+    if not quiet:
+        print(f"tin={facts['unique']} luot_sau={facts['corrections']} p50={facts['p50']} promote={','.join(promoted) or 'khong'}", flush=True)
     home = harness_home()
     report = home / "reports" / "data-coverage.md"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(_coverage_md(store, facts), encoding="utf-8")
+    store.meta_set("last_report_at", _now())
     (home / "reports" / "behavior-analysis.md").write_text(_behavior_md(facts, lessons), encoding="utf-8")
     (home / "reports" / "github-review-analysis.md").write_text(_github_md(store.con), encoding="utf-8")
     (home / "reports" / "recurring-mistakes.md").write_text(
         _mistakes_md(lessons, _review_rules(store.con)), encoding="utf-8"
     )
+    from personal_harness.effectiveness import write_learning_report
+
+    write_learning_report(store)

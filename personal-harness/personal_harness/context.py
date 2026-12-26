@@ -40,7 +40,7 @@ def _prefs() -> list[str]:
         if not raw.strip():
             continue
         item = json.loads(raw)
-        if item.get("status") == "promoted" and item.get("scope") == "personal":
+        if item.get("status") == "promoted" and item.get("scope") in {"personal", ""}:
             lines.append(f"- {item['rule']}")
     return lines
 
@@ -60,11 +60,13 @@ def l1_text() -> str:
         "Quy tắc cá nhân đã được xác nhận. Không áp quy tắc của repo khác.\n"
         "Không tiếp tục task cũ nếu người dùng chưa yêu cầu.\n"
         "Rule trong context của phiên này đã được nạp. Không cần chạy Python để nhận chúng.\n"
-        "Nếu cwd là RailwayPatrol, RUN hoặc patrol_speaker, chỉ đọc "
-        "H:/Railway/harness2/personal-harness/data/generated/<tên repo>/context.md của đúng repo đó.\n"
+        "Nếu cwd thuộc một repo đã nạp trong personal-harness, chỉ đọc "
+        f"{(harness_home() / 'data' / 'generated').as_posix()}/<tên repo>/context.md của đúng repo đó.\n"
         f"{body}\n"
     )
-    return text[:L1_LIMIT]
+    if len(text) > L1_LIMIT:
+        return text + "\n[L1 vượt ngân sách; giữ nguyên rule đã approve.]\n"
+    return text
 
 
 def l2_text(project: str | None) -> str:
@@ -78,12 +80,22 @@ def l2_text(project: str | None) -> str:
     if not path.exists():
         return ""
     body = path.read_text(encoding="utf-8").strip()
+    extra = ""
+    if project == "RailwayPatrol":
+        extra = "Checklist này đã nằm trong context. Nếu Python chạy được, trước khi báo xong hãy chạy preflight, tối đa 2 vòng.\n"
+    from personal_harness.discovery import approved_project_rules
+
+    project_rules = approved_project_rules(project)
+    rule_block = ("\n".join(project_rules) + "\n") if project_rules else ""
     text = (
         f"Ngữ cảnh dự án {project}. Không dùng cho repo khác.\n"
-        "Checklist này đã nằm trong context. Nếu Python chạy được, trước khi báo xong hãy chạy preflight, tối đa 2 vòng.\n"
+        f"{extra}"
+        f"{rule_block}"
         f"{body}\n"
     )
-    return text[:L2_LIMIT]
+    if len(text) > L2_LIMIT:
+        return text[:L2_LIMIT] + "\n[L2 vượt ngân sách ký tự; không cắt rule đã approve ở L1.]\n"
+    return text
 
 
 _TOPICS = (
@@ -137,6 +149,22 @@ def _generated_dir(project: str | None) -> Path:
     return root / project if project else root
 
 
+def _l3_refs(project: str | None) -> str:
+    if not project:
+        return ""
+    home = harness_home()
+    refs = []
+    overview = home / "projects" / project
+    if overview.exists():
+        refs.append(f"- L3 project docs: {overview.as_posix()}")
+    dk = home.parent / "developer_knowledge" / "PROJECT_PROFILES" / f"{project}.md"
+    if dk.exists():
+        refs.append(f"- L3 developer_knowledge: {dk.as_posix()}")
+    if not refs:
+        return "L3: chưa có tài liệu chi tiết cho repo này."
+    return "L3 tham chiếu, không copy nội dung:\n" + "\n".join(refs)
+
+
 def project_context(project: str | None, hint: str, doc_map: str) -> str:
     parts = [l1_text().rstrip()]
     if project and l2_text(project):
@@ -146,8 +174,10 @@ def project_context(project: str | None, hint: str, doc_map: str) -> str:
                 "Bản đồ tài liệu đã nằm trong context. Khi hỏi nghiệp vụ, nêu đúng mục được trỏ. Không tìm file cùng tên trong repo.\n"
                 + doc_map
             )
+        parts.append(_l3_refs(project))
     elif project:
-        parts.append(f"Repo {project} không dùng bản đồ nghiệp vụ RailwayPatrol.")
+        parts.append(f"Repo {project} chưa có overview L2. Không dùng tài liệu RailwayPatrol.")
+        parts.append(_l3_refs(project))
     if hint:
         parts.append(hint)
     return "\n\n".join(parts).strip() + "\n"
@@ -188,8 +218,8 @@ def _ensure_global() -> Path:
     return path
 
 
-def write_context(project: str | None, cwd: str = "", snap: dict | None = None) -> dict[str, Path]:
-    hint = handoff_hint(project, cwd, snap) if cwd else ""
+def write_context(project: str | None, cwd: str = "", snap: dict | None = None, include_hint: bool = True) -> dict[str, Path]:
+    hint = handoff_hint(project, cwd, snap) if cwd and include_hint else ""
     doc_map = document_map() if project == "RailwayPatrol" else ""
     body = project_context(project, hint, doc_map)
     folder = _generated_dir(project)

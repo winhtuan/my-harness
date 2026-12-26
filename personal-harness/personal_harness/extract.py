@@ -9,6 +9,7 @@ UUID_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
 USER_QUERY_RE = re.compile(r"<user_query>\s*(.*?)\s*</user_query>", re.I | re.S)
+USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.I | re.S)
 SYS_RE = re.compile(r"<system_reminder>.*?</system_reminder>", re.I | re.S)
 ATTACH_RE = re.compile(
     r"<(attached_files|image_files|manually_attached_skills|timestamp)>.*?</\1>",
@@ -26,7 +27,8 @@ TEXT_TYPES = {None, "text", "input_text", "output_text"}
 # Một tin liệt kê nhiều mẫu là đề bài rà soát, không phải sở thích.
 CATALOG_LIMIT = 5
 # Đổi khi cách lọc nhiễu đổi, để lần chạy sau không dùng lại file cũ.
-NOISE_VERSION = "noise-2"
+NOISE_VERSION = "noise-4"
+EXTRACT_VERSION = "extract-2"
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,7 @@ PATTERNS: tuple[Pattern, ...] = (
     Pattern(
         "LP-NGAN",
         "communication",
-        r"rút gọn|rut gon|ngắn lại|ngan lai|quá dài|qua dai|dài dòng|dai dong|too long",
+        r"rút gọn|rut gon|ngắn lại|ngan lai|ngắn gọn|ngan gon|trả lời ngắn|tra loi ngan|quá dài|qua dai|dài dòng|dai dong|too long",
         "Câu trả lời dài hơn mức người dùng muốn.",
         "Trả lời ngắn, đi thẳng kết quả. Chỉ giải thích khi được hỏi.",
         "Người dùng chê độ dài câu trả lời hoặc báo cáo.",
@@ -220,7 +222,7 @@ PATTERNS: tuple[Pattern, ...] = (
     Pattern(
         "LP-KHONG-NGAN",
         "communication",
-        r"đừng rút gọn|dung rut gon|viết chi tiết hơn|viet chi tiet hon|giải thích rõ|giai thich ro|cần chi tiết|can chi tiet",
+        r"đừng rút gọn|dung rut gon|viết chi tiết|viet chi tiet|giải thích rõ|giai thich ro|cần chi tiết|can chi tiet|không cần trả lời ngắn|khong can tra loi ngan|đừng viết quá ngắn|dung viet qua ngan|giải thích chi tiết|giai thich chi tiet|giải thích kỹ|giai thich ky",
         "Câu trả lời ngắn bỏ mất phần người dùng cần.",
         "Viết đủ nguyên nhân, bằng chứng hoặc các bước khi người dùng yêu cầu chi tiết.",
         "Người dùng yêu cầu giải thích rõ hoặc viết chi tiết hơn.",
@@ -265,10 +267,96 @@ def text_hash(text: str) -> str:
     return hashlib.sha1(folded.encode("utf-8")).hexdigest()[:20]
 
 
+_FENCE = re.compile(r"```.*?```", re.S)
+_QUOTE = re.compile(r"[\"“].*?[\"”]", re.S)
+_LONG_TERM = re.compile(
+    r"(từ giờ|tu gio|từ nay|tu nay|luôn luôn|luon luon|\bluôn\b|\bluon\b|mặc định|mac dinh|tôi thích|toi thich|every time|always)",
+    re.I,
+)
+_ONE_TIME = re.compile(
+    r"(lần này|lan nay|task này|task nay|chỉ lần này|chi lan nay|bây giờ thôi|bay gio thoi)",
+    re.I,
+)
+_COPIED = re.compile(
+    r"(viết prompt|viet prompt|ví dụ prompt|vi du prompt|đây là kết quả|day la ket qua|"
+    r"codex từng|codex tung|grok trả về|grok tra ve|trong readme|copy prompt|prompt để|"
+    r"prompt de|chia thành hai prompt|chia thanh hai prompt)",
+    re.I,
+)
+_QUESTION = re.compile(r"(\?|^(sao|tại sao|tai sao|có nên|co nen|hãy phân tích xem|hay phan tich xem))", re.I)
+_NEG_SHORT = re.compile(
+    r"(không cần trả lời ngắn|khong can tra loi ngan|đừng viết quá ngắn|dung viet qua ngan|"
+    r"không phải lúc nào cũng cần viết ngắn|khong phai luc nao cung can viet ngan|"
+    r"không phải là không được|khong phai la khong duoc)",
+    re.I,
+)
+_CODEISH = re.compile(r"(^diff --git |^@@ |traceback \(most recent|error:|exception:)", re.I | re.M)
+
+
+def normalize_vi(text: str) -> str:
+    import unicodedata
+
+    return unicodedata.normalize("NFC", text or "")
+
+
+def utterance_kind(text: str) -> str:
+    raw = normalize_vi(text).strip()
+    folded = raw.lower()
+    if not raw:
+        return "ambiguous"
+    if _FENCE.search(raw) or _CODEISH.search(raw) or raw.lstrip().startswith(">"):
+        return "code_block"
+    if _COPIED.search(folded):
+        return "copied_prompt"
+    if folded.startswith("ví dụ") or folded.startswith("vi du") or "ví dụ prompt" in folded:
+        return "example"
+    if _QUOTE.search(raw) and ("reademe" in folded or "readme" in folded or "ghi" in folded):
+        return "quoted_text"
+    if _QUESTION.search(raw) and not _LONG_TERM.search(folded):
+        return "question"
+    if _NEG_SHORT.search(folded):
+        return "negation"
+    if _ONE_TIME.search(folded) and not _LONG_TERM.search(folded):
+        return "one_time_instruction"
+    if _LONG_TERM.search(folded):
+        return "explicit_long_term_preference"
+    if "không sửa" in folded or "khong sua" in folded or "chỉ sửa" in folded or "chi sua" in folded:
+        return "technical_requirement"
+    return "correction" if any(word in folded for word in ("làm lại", "lam lai", "sai rồi", "sai roi")) else "ambiguous"
+
+
+def preference_allowed(text: str) -> bool:
+    kind = utterance_kind(text)
+    return kind in {
+        "explicit_long_term_preference",
+        "correction",
+        "technical_requirement",
+        "negation",
+        "ambiguous",
+    }
+
+
 def patterns_in(text: str) -> list[Pattern]:
-    found = [p for p, rx in _COMPILED if rx.search(text)]
+    raw = normalize_vi(text)
+    kind = utterance_kind(raw)
+    if kind in {"copied_prompt", "quoted_text", "example", "code_block", "question"}:
+        return []
+    found = [p for p, rx in _COMPILED if rx.search(raw)]
     if len(found) >= CATALOG_LIMIT:
         return []
+    ids = {p.id for p in found}
+    if "LP-NGAN" in ids and "LP-KHONG-NGAN" in ids:
+        folded = raw.lower()
+        if "nhưng" in folded or "nhung" in folded:
+            return found
+        if _NEG_SHORT.search(folded) or "chi tiết" in folded or "chi tiet" in folded:
+            found = [p for p in found if p.id != "LP-NGAN"]
+        else:
+            found = [p for p in found if p.id != "LP-KHONG-NGAN"]
+    if kind == "one_time_instruction":
+        return []
+    if kind == "negation":
+        found = [p for p in found if p.id != "LP-NGAN"]
     return found
 
 
@@ -301,6 +389,8 @@ def is_wrapper(text: str) -> bool:
 def isolate_user_text(text: str) -> str:
     cleaned = redact(text or "")
     found = USER_QUERY_RE.findall(cleaned)
+    if not found:
+        found = USER_REQUEST_RE.findall(cleaned)
     if found:
         cleaned = "\n".join(found)
     else:
@@ -352,10 +442,13 @@ def _session_of(obj: dict, fallback: str) -> str:
 
 def record_parts(obj: dict) -> list[str]:
     chunks: list[str] = []
-    if obj.get("type") == "user" or obj.get("role") == "user":
+    kind_upper = str(obj.get("type") or "").upper()
+    if obj.get("type") == "user" or obj.get("role") == "user" or kind_upper == "USER_INPUT":
         message = obj.get("message", obj)
         source = message.get("content") if isinstance(message, dict) else message
         chunks.extend(_texts(source))
+        if not chunks and isinstance(obj.get("content"), str):
+            chunks.append(obj["content"])
     payload = obj.get("payload")
     if isinstance(payload, dict) and payload.get("role") == "user":
         chunks.extend(_texts(payload.get("content")))
@@ -368,7 +461,7 @@ def record_parts(obj: dict) -> list[str]:
             if display:
                 chunks.append(display)
     source = str(obj.get("source") or "").upper()
-    if source in {"USER", "HUMAN"} and isinstance(obj.get("content"), str):
+    if not chunks and source in {"USER", "HUMAN", "USER_EXPLICIT"} and isinstance(obj.get("content"), str):
         chunks.append(obj["content"])
     kept = []
     for chunk in chunks:

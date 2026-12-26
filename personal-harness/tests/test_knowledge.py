@@ -97,6 +97,7 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Repo RUN", run_text)
             self.assertNotEqual(first["l2"], second["l2"])
             self.assertIn("Rule trong context", patrol_text)
+            os.environ["PERSONAL_HARNESS_HOME"] = str(home)
             again = write_context("RUN", "")
             self.assertTrue(again["cached"])
 

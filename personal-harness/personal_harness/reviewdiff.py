@@ -56,7 +56,7 @@ def _status(local: str, path: str, commit: str) -> tuple[str, str, list[str]]:
 def followup() -> dict:
     config = load_config()
     repo = (config.get("github") or {}).get("repo") or "Halovi-Vietnam/RailwayPatrol"
-    local = (config.get("github") or {}).get("local_repo") or "H:/Railway/RailwayPatrol"
+    local = (config.get("github") or {}).get("local_repo") or "D:/php_workspace/RailwayPatrol"
     reviewer = (config.get("github") or {}).get("reviewer") or "lehuuthien2"
     items = []
     for number in PULLS:

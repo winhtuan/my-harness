@@ -1,23 +1,268 @@
 {
   "github_repo": "Halovi-Vietnam/RailwayPatrol",
-  "local_repo": "H:/Railway/RailwayPatrol",
+  "local_repo": "D:/php_workspace/RailwayPatrol",
   "pr_author": "winhtuan",
   "reviewer_login": "lehuuthien2",
-  "user_emails": ["winhtuan@gmail.com"],
+  "user_emails": [
+    "winhtuan@gmail.com"
+  ],
   "reviewer_emails": [
     "huuthien268142@gmail.com",
     "43700083+lehuuthien2@users.noreply.github.com"
   ],
   "projects": {
     "RailwayPatrol": {
-      "roots": ["H:/Railway/RailwayPatrol"],
+      "roots": [
+        "D:/php_workspace/RailwayPatrol"
+      ],
+      "aliases": [
+        "H:/Railway/RailwayPatrol"
+      ],
       "l2": "projects/RailwayPatrol/pre-review-checklist.md"
     },
     "patrol_speaker": {
-      "roots": ["H:/Railway/patrol_speaker"]
+      "roots": [
+        "D:/python_workspace/speaker-pyside6/patrol_speaker"
+      ],
+      "aliases": [
+        "H:/Railway/patrol_speaker"
+      ]
     },
     "RUN": {
-      "roots": ["H:/Railway/RUN"]
+      "roots": [
+        "E:/TuanNM/RUN"
+      ],
+      "aliases": [
+        "H:/Railway/RUN"
+      ]
+    },
+    "harness2": {
+      "roots": [
+        "E:/TuanNM/harness2"
+      ],
+      "aliases": [
+        "H:/Railway/harness2"
+      ],
+      "l2": "projects/harness2/overview.md"
+    },
+    "tuan-duong-android": {
+      "roots": [
+        "E:/android_workspace/tuan-duong-android"
+      ]
+    },
+    "tuanduong_ported": {
+      "roots": [
+        "E:/android_workspace/tuanduong_ported"
+      ]
+    },
+    "TFLClassify": {
+      "roots": [
+        "E:/android_workspace/TFLClassify"
+      ]
+    },
+    "adonis-hrm": {
+      "roots": [
+        "D:/nodeJS_workspace/adonis-hrm"
+      ]
+    },
+    "hrm-fe-v2": {
+      "roots": [
+        "D:/frontend_workspace/hrm-fe-v2"
+      ]
+    },
+    "hrm-fe": {
+      "roots": [
+        "D:/frontend_workspace/hrm-fe"
+      ]
+    },
+    "hrm_antd_pro": {
+      "roots": [
+        "D:/frontend_workspace/hrm_antd_pro"
+      ]
+    },
+    "CountingPeopleOnTrain": {
+      "roots": [
+        "D:/nodeJS_workspace/CountingPeopleOnTrain"
+      ]
+    },
+    "dem-va-hau-kiem-tren-tau": {
+      "roots": [
+        "D:/python_workspace/dem-va-hau-kiem-tren-tau"
+      ]
+    },
+    "quanlydetai-api": {
+      "roots": [
+        "D:/nodeJS_workspace/quanlydetai-api"
+      ]
+    },
+    "quanlydetai-frontend": {
+      "roots": [
+        "D:/frontend_workspace/quanlydetai-frontend"
+      ]
+    },
+    "quanlydetai-api-ahuy": {
+      "roots": [
+        "D:/frontend_workspace/ahuy_quanlydetai/quanlydetai-api"
+      ],
+      "aliases": [
+        "D:/frontend_workspace/ahuy_quanlydetai/quanlydetai/quanlydetai-api"
+      ],
+      "l2": "projects/quanlydetai-api-ahuy/overview.md"
+    },
+    "quanlydetai-frontend-ahuy": {
+      "roots": [
+        "D:/frontend_workspace/ahuy_quanlydetai/quanlydetai-frontend"
+      ],
+      "aliases": [
+        "D:/frontend_workspace/ahuy_quanlydetai/quanlydetai/quanlydetai-frontend"
+      ],
+      "l2": "projects/quanlydetai-frontend-ahuy/overview.md"
+    },
+    "CanTinDaiwa": {
+      "roots": [
+        "D:/php_workspace/CanteenProduct/CanTinDaiwa"
+      ]
+    },
+    "CanteenDaiwa": {
+      "roots": [
+        "D:/C#/CanteenDaiwa"
+      ]
+    },
+    "pc3-admin": {
+      "roots": [
+        "D:/dotnet/pc3-admin"
+      ],
+      "l2": "projects/pc3-admin/overview.md"
+    },
+    "xu-ly-ga-di-ga-den": {
+      "roots": [
+        "D:/nodeJS_workspace/xu-ly-ga-di-ga-den"
+      ]
+    },
+    "docker-project-configs": {
+      "roots": [
+        "D:/docker-db/docker-project-configs"
+      ]
+    },
+    "AdonisRailwayDigitalization": {
+      "roots": [
+        "D:/nodeJS_workspace/AdonisRailwayDigitalization"
+      ]
+    },
+    "CheckLand": {
+      "roots": [
+        "D:/nodeJS_workspace/CheckLand"
+      ]
+    },
+    "fivess-backend": {
+      "roots": [
+        "D:/nodeJS_workspace/fivess-backend"
+      ]
+    },
+    "HotelManagement": {
+      "roots": [
+        "D:/nodeJS_workspace/HotelManagement"
+      ]
+    },
+    "table-to-excel": {
+      "roots": [
+        "D:/nodeJS_workspace/table-to-excel"
+      ]
+    },
+    "ConDuongDiSan": {
+      "roots": [
+        "D:/php_workspace/ConDuongDiSan"
+      ]
+    },
+    "ensodana.vn": {
+      "roots": [
+        "D:/php_workspace/ensodana.vn"
+      ]
+    },
+    "ERP_Store_V2": {
+      "roots": [
+        "D:/php_workspace/ERP_Store_V2"
+      ]
+    },
+    "ExampleVmc": {
+      "roots": [
+        "D:/php_workspace/ExampleVmc"
+      ]
+    },
+    "HaloviHRM": {
+      "roots": [
+        "D:/php_workspace/HaloviHRM"
+      ]
+    },
+    "HeriwayVr": {
+      "roots": [
+        "D:/php_workspace/HeriwayVr"
+      ]
+    },
+    "RailwayHRM": {
+      "roots": [
+        "D:/php_workspace/RailwayHRM"
+      ]
+    },
+    "WebHalovi": {
+      "roots": [
+        "D:/php_workspace/WebHalovi"
+      ]
+    },
+    "counting_people_on_train": {
+      "roots": [
+        "D:/python_workspace/counting_people_on_train"
+      ]
+    },
+    "HeriwayChatbot": {
+      "roots": [
+        "D:/python_workspace/HeriwayChatbot"
+      ]
+    },
+    "MiAI_FaceRecog_3": {
+      "roots": [
+        "D:/python_workspace/MiAI_FaceRecog_3"
+      ]
+    },
+    "People-Counting-in-Real-Time": {
+      "roots": [
+        "D:/python_workspace/PeopleCounterPyImaga/People-Counting-in-Real-Time"
+      ]
+    },
+    "pythonProject": {
+      "roots": [
+        "D:/python_workspace/pythonProject"
+      ]
+    },
+    "sort": {
+      "roots": [
+        "D:/python_workspace/weq/sort"
+      ]
+    },
+    "kinmenu": {
+      "roots": [
+        "D:/react_workspace/kinmenu"
+      ]
+    },
+    "e_commerce": {
+      "roots": [
+        "D:/flutter_workspace/e_commerce"
+      ]
+    },
+    "ngocnhung_e_commerce": {
+      "roots": [
+        "D:/flutter_workspace/ngocnhung_e_commerce"
+      ]
+    },
+    "supcovi_e_commerce": {
+      "roots": [
+        "D:/flutter_workspace/supcovi_e_commerce"
+      ]
+    },
+    "mslearn-persist-data-ef-core": {
+      "roots": [
+        "D:/dotnet/mslearn-persist-data-ef-core"
+      ]
     }
   }
 }

@@ -153,17 +153,66 @@ def _class_pattern(pattern: str, excerpts: list[str]) -> tuple[str, str]:
 
 
 def classify_hits(store) -> dict:
+    from personal_harness.extract import PATTERNS
+    from personal_harness.render import CONFLICT_PAIRS, _overrides, decide_status, pattern_stats
+
     rows = store.con.execute("SELECT pattern, excerpt FROM hits").fetchall()
     grouped: dict[str, list[str]] = {}
     for row in rows:
         grouped.setdefault(row["pattern"], []).append(row["excerpt"] or "")
+    stats = {row["pattern"]: row for row in pattern_stats(store.con)}
+    rejected, forced = _overrides()
+    by_id = {pattern.id: pattern for pattern in PATTERNS}
+    labels = {}
+    reasons = {}
+    for pattern_id, excerpts in grouped.items():
+        excerpt_label, excerpt_reason = _class_pattern(pattern_id, excerpts)
+        pattern = by_id.get(pattern_id)
+        stat = stats.get(pattern_id)
+        if excerpt_label == "false_positive":
+            labels[pattern_id] = excerpt_label
+            reasons[pattern_id] = excerpt_reason
+            continue
+        if not pattern or not stat:
+            labels[pattern_id] = "insufficient"
+            reasons[pattern_id] = "không còn evidence độc lập đủ điều kiện học"
+            continue
+        status = decide_status(stat, pattern, rejected, forced)
+        labels[pattern_id] = status
+        if status == "insufficient":
+            reasons[pattern_id] = f"sessions={stat['sessions']} < 2"
+        elif status == "pending_review":
+            reasons[pattern_id] = "đủ session độc lập, chờ review; không tự promote"
+        else:
+            reasons[pattern_id] = status
+    for left, right in CONFLICT_PAIRS:
+        if labels.get(left) not in {None, "promoted", "rejected"} and labels.get(right) not in {None, "promoted", "rejected"}:
+            left_row = stats.get(left)
+            right_row = stats.get(right)
+            left_sessions = (left_row["sessions"] if left_row else 0) or 0
+            right_sessions = (right_row["sessions"] if right_row else 0) or 0
+            if left_sessions >= 2 and right_sessions >= 2:
+                labels[left] = "conflicting"
+                labels[right] = "conflicting"
+                reasons[left] = f"xung đột với {right}"
+                reasons[right] = f"xung đột với {left}"
     counts: dict[str, int] = {}
     dest = harness_home() / "memory" / "classification.jsonl"
     dest.parent.mkdir(parents=True, exist_ok=True)
     lines = []
-    for pattern in sorted(grouped):
-        label, reason = _class_pattern(pattern, grouped[pattern])
+    for pattern_id in sorted(grouped):
+        label = labels[pattern_id]
         counts[label] = counts.get(label, 0) + 1
-        lines.append(json.dumps({"pattern": pattern, "label": label, "reason": reason, "evidence": len(grouped[pattern])}, ensure_ascii=False))
+        lines.append(
+            json.dumps(
+                {
+                    "pattern": pattern_id,
+                    "label": label,
+                    "reason": reasons[pattern_id],
+                    "evidence": len(grouped[pattern_id]),
+                },
+                ensure_ascii=False,
+            )
+        )
     dest.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
     return {"patterns": len(grouped), "counts": counts}

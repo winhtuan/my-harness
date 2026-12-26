@@ -12,6 +12,9 @@ Tác giả PR: winhtuan. Người review được lọc: lehuuthien2. Resolved k
 | [#41](https://github.com/Halovi-Vietnam/RailwayPatrol/pull/41) | MERGED | 2026-12-16T04:50:25Z | APPROVED | refactor(alerts): xóa popup xác nhận cảnh báo GD |
 | [#42](https://github.com/Halovi-Vietnam/RailwayPatrol/pull/42) | MERGED | 2026-12-17T03:44:05Z |  | feat: nâng ngưỡng kiểm tra vi phạm tốc độ lên 5 |
 | [#43](https://github.com/Halovi-Vietnam/RailwayPatrol/pull/43) | MERGED | 2026-12-18T06:35:01Z | CHANGES_REQUESTED | feat: tô màu lượt đi và lượt về trên bản đồ tuần đường |
+| [#44](https://github.com/Halovi-Vietnam/RailwayPatrol/pull/44) | MERGED | 2026-12-23T08:50:41Z |  | fix: giữ bộ đếm quay đầu khi GPS xen điểm không hợp lệ |
+| [#45](https://github.com/Halovi-Vietnam/RailwayPatrol/pull/45) | MERGED | 2026-12-23T09:50:14Z |  | fix: tô xanh đoạn chưa xác định được chiều trên bản đồ |
+| [#46](https://github.com/Halovi-Vietnam/RailwayPatrol/pull/46) | MERGED | 2026-12-24T04:22:08Z |  | style: đổi màu lượt về sang xanh lá |
 
 Số nhận xét đã lưu: 10.
 

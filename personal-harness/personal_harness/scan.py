@@ -55,6 +55,7 @@ SECRET_NAME = (
 )
 AGENT_DIRS = (
     ".grok",
+    ".grokbot",
     ".hf-cli",
     ".agents",
     ".antigravity_cockpit",
@@ -62,6 +63,7 @@ AGENT_DIRS = (
     ".brandhub",
     ".claude",
     ".claude-mem",
+    ".codeium",
     ".codex",
     ".copilot",
     ".cursor",
@@ -70,8 +72,15 @@ AGENT_DIRS = (
 )
 
 
+def agent_home() -> Path:
+    override = os.environ.get("PERSONAL_HARNESS_AGENT_HOME")
+    if override:
+        return Path(override)
+    return Path.home()
+
+
 def agent_roots() -> list[tuple[str, Path]]:
-    home = Path.home()
+    home = agent_home()
     return [(name.lstrip("."), home / name) for name in AGENT_DIRS]
 
 
@@ -98,7 +107,8 @@ def is_conversation(path: Path) -> bool:
     if name == "transcript.jsonl" and "logs" in parts:
         return True
     if name == "events.jsonl":
-        return True
+        # node_repl/events.jsonl là log tiến trình, không phải hội thoại.
+        return "node_repl" not in parts and "log" not in parts
     if "sessions" in parts and any("codex" in part or "claude" in part or "copilot" in part for part in parts):
         return True
     if "projects" in parts and name.endswith(".jsonl"):
@@ -135,4 +145,4 @@ def walk_agent(root: Path):
                 stat = path.stat()
             except OSError:
                 continue
-            yield path, kind, stat.st_size, stat.st_mtime
+            yield path, kind, stat.st_size, stat.st_mtime, getattr(stat, "st_mtime_ns", int(stat.st_mtime * 1_000_000_000)), str(getattr(stat, "st_ino", "") or "")

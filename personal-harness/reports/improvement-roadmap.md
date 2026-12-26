@@ -22,3 +22,5 @@
 - Chưa đọc diff toàn bộ để kết luận naming, kích thước hàm, hay pattern thiết kế.
 - Database hội thoại Antigravity chưa giải mã được.
 - Một PR đã merge không được nâng thành quy tắc chung.
+
+Xung đột cần người đọc: LP-NGAN và LP-KHONG-NGAN

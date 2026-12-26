@@ -84,13 +84,13 @@ class ExtractTests(unittest.TestCase):
     def test_keyword_count_is_not_a_rule(self):
         pattern = next(item for item in PATTERNS if item.id == "LP-NGAN")
         stat = {"occurrences": 20, "sessions": 10, "corrections": 15}
-        self.assertEqual(decide_status(stat, pattern, set(), set()), "candidate")
+        self.assertEqual(decide_status(stat, pattern, set(), set()), "pending_review")
         self.assertEqual(decide_status(stat, pattern, set(), {"LP-NGAN"}), "promoted")
 
     def test_ambiguous_stays_candidate(self):
         pattern = next(item for item in PATTERNS if item.id == "LP-PRODUCTION")
         stat = {"occurrences": 9, "sessions": 4, "corrections": 5}
-        self.assertEqual(decide_status(stat, pattern, set(), set()), "candidate")
+        self.assertEqual(decide_status(stat, pattern, set(), set()), "pending_review")
 
     def test_project_rules_stay_in_project(self):
         self.assertNotIn("công ty", l1_text())

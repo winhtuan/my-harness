@@ -11,8 +11,8 @@ from pathlib import Path
 from personal_harness.paths import harness_home
 
 DEFAULT_ROOTS = (
-    (Path("H:/Railway/docs/Ban_Giao_Ky_Thuat"), "RailwayPatrol", "Ban_Giao_Ky_Thuat"),
-    (Path("H:/Railway/docs/Deep_Business-Rules"), "RailwayPatrol", "Deep_Business-Rules"),
+    (Path("E:/TuanNM/docs/Ban_Giao_Ky_Thuat"), "RailwayPatrol", "Ban_Giao_Ky_Thuat"),
+    (Path("E:/TuanNM/docs/Deep_Business-Rules"), "RailwayPatrol", "Deep_Business-Rules"),
 )
 HEADING = re.compile(r"^(#{1,3})\s+(.+)$", re.M)
 

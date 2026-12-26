@@ -2,7 +2,7 @@
 
 Hồ sơ này chỉ gồm quy tắc đã đủ ngưỡng hoặc đã được cấu hình. Phần còn lại nằm ở candidate.
 
-Độ dài tin nhắn p50/p90: 1297/7552 ký tự.
+Độ dài tin nhắn p50/p90: 176/6070 ký tự.
 
 ## Quy tắc đã cấu hình
 

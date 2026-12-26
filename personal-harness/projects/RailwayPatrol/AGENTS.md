@@ -13,6 +13,9 @@ Không áp các quy tắc dự án này sang repo khác.
 - #41 MERGED refactor(alerts): xóa popup xác nhận cảnh báo GD
 - #42 MERGED feat: nâng ngưỡng kiểm tra vi phạm tốc độ lên 5
 - #43 MERGED feat: tô màu lượt đi và lượt về trên bản đồ tuần đường
+- #44 MERGED fix: giữ bộ đếm quay đầu khi GPS xen điểm không hợp lệ
+- #45 MERGED fix: tô xanh đoạn chưa xác định được chiều trên bản đồ
+- #46 MERGED style: đổi màu lượt về sang xanh lá
 
 ## Thư mục mình chạm nhiều trong git local
 
